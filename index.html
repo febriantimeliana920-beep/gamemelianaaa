@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Snake Sederhana</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        #score-board {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            background-color: #111;
+            border: 4px solid #4CAF50;
+            box-shadow: 0px 0px 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .instructions {
+            margin-top: 15px;
+            color: #aaa;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Game Ular Sederhana</h1>
+    <div id="score-board">Skor: <span id="score">0</span></div>
+    
+    <!-- Area Game -->
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+    <div class="instructions">
+        Gunakan tombol **Panah (Arrow Keys)** di keyboard untuk bergerak.
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        // Ukuran kotak grid
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        // Posisi awal ular
+        let snake = [
+            {x: 10, y: 10}
+        ];
+
+        // Posisi makanan
+        let food = {x: 5, y: 5};
+
+        // Kecepatan dan arah gerak awal
+        let xVelocity = 0;
+        let yVelocity = 0;
+
+        // Skor
+        let score = 0;
+
+        // Kecepatan game (milidetik per frame)
+        let gameSpeed = 100;
+
+        // Loop utama game
+        function mainGame() {
+            changeSnakePosition();
+            
+            let result = isGameOver();
+            if (result) {
+                alert(`Game Over! Skor akhir kamu: ${score}`);
+                resetGame();
+            }
+
+            checkFoodCollision();
+            clearScreen();
+            drawFood();
+            drawSnake();
+
+            setTimeout(mainGame, gameSpeed);
+        }
+
+        // Membersihkan canvas setiap frame
+        function clearScreen() {
+            ctx.fillStyle = "#111";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Menggambar ular
+        function drawSnake() {
+            ctx.fillStyle = "#4CAF50"; // Warna hijau untuk tubuh ular
+            for(let i = 0; i < snake.length; i++) {
+                ctx.fillRect(snake[i].x * gridSize, snake[i].y * gridSize, gridSize - 2, gridSize - 2);
+            }
+        }
+
+        // Mengubah posisi ular berdasarkan tombol yang ditekan
+        function changeSnakePosition() {
+            const head = {x: snake[0].x + xVelocity, y: snake[0].y + yVelocity};
+            snake.unshift(head); // Tambah kepala baru di depan
+            snake.pop(); // Hapus ekor paling belakang jika tidak makan
+        }
+
+        // Menggambar makanan
+        function drawFood() {
+            ctx.fillStyle = "#FF5722"; // Warna oranye kemerahan untuk makanan
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+        }
+
+        // Cek apakah ular memakan makanan
+        function checkFoodCollision() {
+            if (snake[0].x === food.x && snake[0].y === food.y) {
+                // Taruh makanan di tempat acak baru
+                food = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+                // Tambah panjang ular (jangan potong ekor di frame ini)
+                snake.push({});
+                // Tambah skor
+                score++;
+                scoreElement.innerText = score;
+            }
+        }
+
+        // Cek kondisi kalah (Game Over)
+        function isGameOver() {
+            let gameOver = false;
+
+            // Jika belum mulai bergerak, jangan buat kalah dulu
+            if (xVelocity === 0 && yVelocity === 0) {
+                return false;
+            }
+
+            // Cek jika menabrak dinding
+            if (snake[0].x < 0 || snake[0].x >= tileCount || snake[0].y < 0 || snake[0].y >= tileCount) {
+                gameOver = true;
+            }
+
+            // Cek jika menabrak tubuh sendiri
+            for (let i = 1; i < snake.length; i++) {
+                if (snake[0].x === snake[i].x && snake[0].y === snake[i].y) {
+                    gameOver = true;
+                }
+            }
+
+            return gameOver;
+        }
+
+        // Reset game jika kalah
+        function resetGame() {
+            snake = [{x: 10, y: 10}];
+            food = {x: 5, y: 5};
+            xVelocity = 0;
+            yVelocity = 0;
+            score = 0;
+            scoreElement.innerText = score;
+        }
+
+        // Menangkap input keyboard
+        document.body.addEventListener('keydown', keyDown);
+
+        function keyDown(event) {
+            // Panah Atas
+            if (event.keyCode == 38) {
+                if (yVelocity == 1) return; // Mencegah berbalik arah langsung ke bawah
+                xVelocity = 0;
+                yVelocity = -1;
+            }
+            // Panah Bawah
+            if (event.keyCode == 40) {
+                if (yVelocity == -1) return;
+                xVelocity = 0;
+                yVelocity = 1;
+            }
+            // Panah Kiri
+            if (event.keyCode == 37) {
+                if (xVelocity == 1) return;
+                xVelocity = -1;
+                yVelocity = 0;
+            }
+            // Panah Kanan
+            if (event.keyCode == 39) {
+                if (xVelocity == -1) return;
+                xVelocity = 1;
+                yVelocity = 0;
+            }
+        }
+
+        // Jalankan game pertama kali
+        mainGame();
+    </script>
+</body>
+</html>
